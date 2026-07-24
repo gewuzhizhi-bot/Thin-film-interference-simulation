@@ -1,0 +1,1833 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>劈尖干涉光学仿真系统</title>
+    <style>
+        :root {
+            --bg-main: #060a12;
+            --bg-panel: #0c1220;
+            --bg-card: #10182b;
+            --bg-input: #0a0f1c;
+            --tech-cyan: #00e5ff;
+            --tech-cyan-light: #7ef0ff;
+            --tech-blue: #0088ff;
+            --tech-blue-light: #63b8ff;
+            --tech-red: #ff3a4c;
+            --tech-yellow: #ffdd55;
+            --tech-green: #3dff9a;
+            --text-main: #f8fbff;
+            --text-sub: #c4d4f0;
+            --text-faint: #8096b8;
+            --border-normal: #1c2a48;
+            --border-glow: rgba(0, 229, 255, 0.35);
+            --glow-soft: 0 0 18px rgba(0, 229, 255, 0.15);
+            --radius-md: 12px;
+            --radius-lg: 20px;
+        }
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+        }
+        html,
+        body {
+            width: 100%;
+            height: 100%;
+            font-family: "Segoe UI", system-ui, -apple-system, Roboto, sans-serif;
+            background: var(--bg-main);
+            color: var(--text-sub);
+            overflow: hidden;
+        }
+        .page-wrap {
+            width: 100%;
+            height: 100%;
+            padding: 24px;
+            border: 1px solid var(--border-glow);
+            box-shadow: var(--glow-soft);
+            border-radius: var(--radius-lg);
+            display: flex;
+            flex-direction: column;
+        }
+        .main-title {
+            text-align: center;
+            font-size: 28px;
+            font-weight: 600;
+            margin-bottom: 20px;
+            background: linear-gradient(90deg, var(--tech-blue-light), var(--tech-cyan-light));
+            -webkit-background-clip: text;
+            background-clip: text;
+            color: transparent;
+            letter-spacing: 1px;
+            flex-shrink: 0;
+        }
+        .wrap {
+            width: 100%;
+            flex: 1;
+            display: grid;
+            grid-template-columns: 1fr 380px;
+            gap: 20px;
+            min-height: 0;
+        }
+
+        .canvas-box {
+            background: var(--bg-panel);
+            border-radius: var(--radius-lg);
+            border: 1px solid var(--border-glow);
+            box-shadow: var(--glow-soft);
+            padding: 20px;
+            display: flex;
+            flex-direction: column;
+            gap: 16px;
+            height: 100%;
+            min-height: 0;
+            overflow-y: auto;
+            scrollbar-width: thin;
+            scrollbar-color: var(--tech-cyan) var(--bg-input);
+        }
+        .canvas-box::-webkit-scrollbar {
+            width: 5px;
+        }
+        .canvas-box::-webkit-scrollbar-track {
+            background: var(--bg-input);
+            border-radius: 3px;
+        }
+        .canvas-box::-webkit-scrollbar-thumb {
+            background: linear-gradient(180deg, var(--tech-cyan), var(--tech-blue));
+            border-radius: 3px;
+        }
+        .canvas-card {
+            background: var(--bg-card);
+            border-radius: var(--radius-md);
+            padding: 14px;
+            position: relative;
+            border: 1px solid var(--border-normal);
+        }
+        .canvas-card h4 {
+            position: absolute;
+            top: 10px;
+            left: 12px;
+            color: var(--text-main);
+            font-size: 14px;
+            font-weight: 500;
+            z-index: 2;
+            background: rgba(8, 12, 22, 0.8);
+            padding: 4px 10px;
+            border-radius: 6px;
+            backdrop-filter: blur(4px);
+            margin: 0;
+        }
+        canvas {
+            width: 100%;
+            height: 100%;
+            display: block;
+            border-radius: 6px;
+            background: #080c14;
+        }
+
+        .model-3d-wrap {
+            position: relative;
+            height: 360px;
+            background: var(--bg-card);
+            border-radius: var(--radius-md);
+            border: 1px solid var(--border-normal);
+            overflow: hidden;
+            cursor: grab;
+            flex-shrink: 0;
+        }
+        .model-3d-wrap:active {
+            cursor: grabbing;
+        }
+        #model3DCanvas {
+            width: 100%;
+            height: 100%;
+            background: radial-gradient(ellipse at center, #0f1830 0%, #050810 100%);
+            box-shadow: none;
+        }
+
+        .wave-diagram {
+            position: absolute;
+            top: 12px;
+            left: 12px;
+            width: 260px;
+            height: 150px;
+            background: rgba(5, 8, 16, 0.92);
+            border: 1px solid var(--border-normal);
+            border-radius: 8px;
+            backdrop-filter: blur(6px);
+            z-index: 3;
+            padding: 8px;
+            box-sizing: border-box;
+        }
+        .wave-diagram canvas {
+            width: 100%;
+            height: 100%;
+            background: transparent;
+            box-shadow: none;
+        }
+        .wave-diagram .diagram-title {
+            position: absolute;
+            top: 4px;
+            left: 8px;
+            font-size: 12px;
+            color: var(--text-main);
+            font-weight: 500;
+        }
+
+        .rotate-tip {
+            position: absolute;
+            bottom: 12px;
+            right: 12px;
+            font-size: 11px;
+            color: var(--text-faint);
+            background: rgba(0, 0, 0, 0.5);
+            padding: 4px 8px;
+            border-radius: 4px;
+            z-index: 2;
+        }
+
+        .view-btn-group {
+            display: flex;
+            gap: 8px;
+            flex-wrap: wrap;
+            flex-shrink: 0;
+        }
+        .view-btn-group button {
+            flex: 1;
+            min-width: 100px;
+        }
+
+        .normal-views {
+            display: flex;
+            gap: 16px;
+            flex-wrap: wrap;
+            justify-content: center;
+            flex-shrink: 0;
+        }
+        .defect-view {
+            display: none;
+            width: 100%;
+            max-width: 620px;
+            margin: 0 auto;
+            flex-shrink: 0;
+        }
+        .defect-view.active {
+            display: block;
+        }
+
+        .view-card {
+            flex: 1;
+            min-width: 300px;
+            max-width: 400px;
+            height: 220px;
+            display: none;
+        }
+        .view-card.active {
+            display: block;
+        }
+
+        .control {
+            background: var(--bg-panel);
+            border-radius: var(--radius-lg);
+            border: 1px solid var(--border-glow);
+            box-shadow: var(--glow-soft);
+            padding: 22px;
+            height: 100%;
+            min-height: 0;
+            overflow-y: auto;
+            scrollbar-width: thin;
+            scrollbar-color: var(--tech-cyan) var(--bg-input);
+        }
+        .control::-webkit-scrollbar {
+            width: 5px;
+        }
+        .control::-webkit-scrollbar-track {
+            background: var(--bg-input);
+            border-radius: 3px;
+        }
+        .control::-webkit-scrollbar-thumb {
+            background: linear-gradient(180deg, var(--tech-cyan), var(--tech-blue));
+            border-radius: 3px;
+        }
+        .control h2 {
+            margin: 0 0 14px;
+            padding-bottom: 10px;
+            border-bottom: 1px solid var(--border-normal);
+            color: var(--text-main);
+            font-size: 20px;
+            font-weight: 600;
+        }
+        .desc-single {
+            font-size: 14px;
+            color: var(--text-faint);
+            line-height: 1.6;
+            margin-bottom: 16px;
+        }
+
+        .formula {
+            background: linear-gradient(135deg, var(--bg-input), #0e1628);
+            padding: 16px;
+            border-left: 3px solid var(--tech-cyan);
+            border-radius: 8px;
+            text-align: center;
+            font-size: 16px;
+            margin: 14px 0 18px;
+            color: var(--text-main);
+            line-height: 1.8;
+        }
+        .formula .main-formula {
+            font-size: 22px;
+            font-weight: 600;
+            color: var(--tech-cyan-light);
+            margin-bottom: 6px;
+        }
+
+        .group {
+            background: linear-gradient(135deg, var(--bg-card), #121c33);
+            padding: 14px;
+            border-radius: var(--radius-md);
+            margin-bottom: 16px;
+            border: 1px solid var(--border-normal);
+        }
+        .group-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            font-weight: 600;
+            margin-bottom: 10px;
+            color: var(--text-main);
+            font-size: 15px;
+        }
+        .slider-wrap {
+            width: 100%;
+            margin: 8px 0;
+            display: flex;
+            flex-direction: column;
+            gap: 8px;
+        }
+        .slider-label {
+            display: flex;
+            justify-content: space-between;
+            font-size: 13px;
+            color: var(--text-sub);
+        }
+        .slider-bar-row {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            width: 100%;
+        }
+        .slider-bar-row input[type=range] {
+            flex: 1;
+            height: 6px;
+            accent-color: var(--tech-cyan);
+            background: var(--bg-input);
+            border-radius: 3px;
+            outline: none;
+        }
+        .input-unit-group {
+            display: flex;
+            gap: 4px;
+            align-items: center;
+            font-size: 13px;
+        }
+        input[type=number] {
+            width: 70px;
+            background: var(--bg-input);
+            border: 1px solid var(--border-normal);
+            color: var(--text-main);
+            padding: 6px;
+            text-align: right;
+            border-radius: 6px;
+            font-size: 14px;
+        }
+        input[type=number]:focus {
+            outline: none;
+            box-shadow: 0 0 8px rgba(0, 229, 255, 0.35);
+            border-color: var(--tech-cyan);
+        }
+        input:disabled {
+            opacity: 0.3;
+        }
+
+        .btn-row {
+            display: flex;
+            gap: 8px;
+            margin-top: 8px;
+        }
+        button {
+            border: none;
+            padding: 10px 0;
+            border-radius: 6px;
+            cursor: pointer;
+            font-size: 14px;
+            color: var(--text-faint);
+            background: linear-gradient(135deg, var(--bg-input), #0d1424);
+            flex: 1;
+            border: 1px solid var(--border-normal);
+            transition: all 0.18s ease;
+            font-weight: 500;
+        }
+        button:hover {
+            border-color: var(--tech-cyan);
+            color: var(--text-main);
+            box-shadow: 0 0 12px rgba(0, 229, 255, 0.18);
+        }
+        button.active {
+            background: linear-gradient(135deg, #0058bb, #00d8ff);
+            color: #000;
+            font-weight: 600;
+        }
+
+        .data-row {
+            display: flex;
+            gap: 10px;
+            margin-top: 10px;
+        }
+        .data-card {
+            flex: 1;
+            min-width: 0;
+            background: var(--bg-input);
+            border-radius: var(--radius-md);
+            padding: 14px 6px;
+            text-align: center;
+            border: 1px solid var(--border-normal);
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+        }
+        .data-label {
+            font-size: 12px;
+            color: var(--text-faint);
+            margin-bottom: 8px;
+            white-space: nowrap;
+        }
+        .data-value {
+            font-size: clamp(18px, 4vw, 26px);
+            color: var(--text-main);
+            font-weight: 600;
+            word-break: break-all;
+            line-height: 1.2;
+        }
+
+        .check-row {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            margin: 8px 0;
+            font-size: 13px;
+        }
+        .check-row input[type="checkbox"] {
+            width: 16px;
+            height: 16px;
+            accent-color: var(--tech-cyan);
+        }
+
+        .defect-result {
+            margin-top: 10px;
+            padding: 10px;
+            border-radius: 6px;
+            background: rgba(0, 0, 0, 0.3);
+            font-size: 13px;
+            text-align: center;
+            line-height: 1.6;
+        }
+        .defect-result .convex {
+            color: var(--tech-red);
+            font-weight: 600;
+        }
+        .defect-result .concave {
+            color: var(--tech-cyan);
+            font-weight: 600;
+        }
+
+        .speed-slider-wrap {
+            margin: 14px 0 10px;
+        }
+        .speed-label-row {
+            display: flex;
+            justify-content: space-between;
+            margin-top: 4px;
+            font-size: 13px;
+            color: var(--text-faint);
+        }
+        .auto-btn-row {
+            display: flex;
+            gap: 10px;
+            margin-top: 14px;
+        }
+        .auto-reset-btn {
+            flex: 1;
+            background: linear-gradient(135deg, #222838, #151c2e);
+            color: var(--text-main);
+        }
+        .auto-run-btn {
+            flex: 1.2;
+            background: linear-gradient(135deg, #0066dd, #00b8ff);
+            color: #000;
+            font-weight: 600;
+        }
+        .auto-run-btn.pause {
+            background: linear-gradient(135deg, #dd6600, #ffb800);
+        }
+
+        .modal-mask {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100vw;
+            height: 100vh;
+            background: rgba(0, 0, 0, 0.78);
+            z-index: 9999;
+            display: none;
+            align-items: center;
+            justify-content: center;
+        }
+        .modal-box {
+            width: 720px;
+            max-height: 85vh;
+            background: var(--bg-panel);
+            border: 1px solid var(--border-glow);
+            border-radius: var(--radius-lg);
+            box-shadow: var(--glow-soft);
+            padding: 24px;
+            overflow-y: auto;
+        }
+        .modal-title {
+            font-size: 22px;
+            color: var(--text-main);
+            text-align: center;
+            padding-bottom: 10px;
+            margin-bottom: 16px;
+            border-bottom: 1px solid var(--border-normal);
+            font-weight: 600;
+        }
+        .modal-table {
+            width: 100%;
+            border-collapse: collapse;
+            margin: 10px 0;
+        }
+        .modal-table th,
+        .modal-table td {
+            border: 1px solid var(--border-normal);
+            padding: 12px;
+            font-size: 14px;
+            color: var(--text-sub);
+            vertical-align: middle;
+        }
+        .modal-table th {
+            background-color: var(--bg-card);
+            color: var(--text-main);
+        }
+        .modal-close-btn {
+            width: 100%;
+            margin-top: 18px;
+            padding: 11px;
+            background: linear-gradient(135deg, #182336, #0f1729);
+            border: 1px solid var(--border-normal);
+            color: var(--text-main);
+            border-radius: 8px;
+            cursor: pointer;
+            font-size: 15px;
+        }
+        .modal-close-btn:hover {
+            border-color: var(--tech-cyan);
+            box-shadow: 0 0 10px rgba(0, 229, 255, 0.15);
+        }
+        .modal-section-title {
+            color: var(--tech-cyan-light);
+            font-size: 16px;
+            font-weight: 600;
+            margin: 16px 0 8px;
+            padding-bottom: 4px;
+            border-bottom: 1px dotted var(--border-normal);
+        }
+        .modal-highlight {
+            color: var(--tech-yellow);
+            font-weight: 600;
+        }
+        .modal-convex {
+            color: var(--tech-red);
+            font-weight: 600;
+        }
+        .modal-concave {
+            color: var(--tech-cyan);
+            font-weight: 600;
+        }
+
+        @media (max-width: 900px) {
+            .wrap {
+                grid-template-columns: 1fr;
+            }
+            .page-wrap {
+                padding: 12px;
+            }
+            .main-title {
+                font-size: 22px;
+                margin-bottom: 10px;
+            }
+            .model-3d-wrap {
+                height: 260px;
+            }
+            .wave-diagram {
+                width: 200px;
+                height: 110px;
+                top: 6px;
+                left: 6px;
+            }
+            .modal-box {
+                width: 95vw;
+                max-height: 90vh;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="page-wrap">
+        <h1 class="main-title">🔬劈尖干涉仿真系统</h1>
+        <div class="wrap">
+            <div class="canvas-box">
+                <div class="model-3d-wrap" id="modelWrap">
+                    <div class="wave-diagram">
+                        <div class="diagram-title">薄膜干涉波叠加原理</div>
+                        <canvas id="waveDiagramCanvas" width="240" height="130"></canvas>
+                    </div>
+                    <canvas id="model3DCanvas" width="700" height="360"></canvas>
+                    <div class="rotate-tip">🖱 按住鼠标拖动可360°旋转查看</div>
+                </div>
+
+                <div class="view-btn-group">
+                    <button class="active" id="btnFringe" onclick="toggleView('fringe')">干涉条纹</button>
+                    <button id="btnSection" onclick="toggleView('section')">截面示意图</button>
+                    <button id="btnDefect" onclick="toggleView('defect')">平整度检测</button>
+                </div>
+
+                <div class="normal-views" id="normalViews">
+                    <div class="canvas-card view-card active" id="cardFringe">
+                        <h4>干涉条纹图样（反射光）</h4>
+                        <canvas id="fringeCanvas" width="380" height="200"></canvas>
+                    </div>
+                    <div class="canvas-card view-card" id="cardSection">
+                        <h4>劈尖截面与厚度分布</h4>
+                        <canvas id="sectionCanvas" width="380" height="200"></canvas>
+                    </div>
+                </div>
+
+                <div class="defect-view" id="defectView">
+                    <div class="canvas-card" style="height:340px;">
+                        <h4>🔍光学元件表面平整度检验</h4>
+                        <canvas id="defectCanvas" width="580" height="320"></canvas>
+                        <div class="defect-result" id="defectResult">
+                            💡 启用表面缺陷后，可通过条纹弯曲方向判断表面凹凸：凸起向厚端弯曲，凹陷向薄端弯曲
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <div class="control">
+                <h2>原理与参数控制</h2>
+                <div class="desc-single">
+                    单色平行光垂直入射到劈尖形空气薄膜上，上下两表面的反射光发生<strong>等厚干涉</strong>，形成平行于棱边的明暗相间条纹。<br>
+                    <span style="color:var(--tech-yellow);">⚡ 角度增大 → 条纹变密 → 条纹数增多</span>
+                </div>
+
+                <div class="group">
+                    <div class="group-header">📚 实验查阅</div>
+                    <div class="btn-row">
+                        <button onclick="openModal('principle')">📖 实验原理</button>
+                        <button onclick="openModal('rule')">📏 实验规律</button>
+                    </div>
+                </div>
+
+                <div class="formula">
+                    <div class="main-formula">δ = 2nd + λ/2</div>
+                    <div>暗纹：2nd = mλ &nbsp; 明纹：2nd = (m+½)λ</div>
+                    <div style="margin-top:6px; color:var(--text-faint); font-size:14px;">
+                        条纹间距 Δx = λ / (2n·tanα) &nbsp; 条纹数 N = 2nL·tanα / λ
+                    </div>
+                </div>
+
+                <div class="group">
+                    <div class="group-header">💡 光源模式</div>
+                    <div class="btn-row">
+                        <button class="active" id="btnMono" onclick="setLight('mono')">单色光</button>
+                        <button id="btnWhite" onclick="setLight('white')">白光</button>
+                    </div>
+                </div>
+
+                <div class="group">
+                    <div class="group-header">📐 几何与物理参数</div>
+
+                    <div class="slider-wrap">
+                        <div class="slider-label">
+                            <span>劈尖夹角 α</span>
+                            <span id="angleVal">0.0082°</span>
+                        </div>
+                        <div class="slider-bar-row">
+                            <input type="range" id="angleSlider" min="0" max="100" value="20" step="1">
+                            <div class="input-unit-group">
+                                <input type="number" id="angleNum" value="0.0082" step="0.0001">
+                                <span>°</span>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="slider-wrap">
+                        <div class="slider-label">
+                            <span>劈尖长度 L</span>
+                            <span id="lengthVal">55.0 mm</span>
+                        </div>
+                        <div class="slider-bar-row">
+                            <input type="range" id="lengthSlider" min="20" max="60" value="55" step="1">
+                            <div class="input-unit-group">
+                                <input type="number" id="lengthNum" value="55" step="1">
+                                <span>mm</span>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="slider-wrap">
+                        <div class="slider-label">
+                            <span>入射波长 λ</span>
+                            <span id="lambdaVal">589 nm</span>
+                        </div>
+                        <div class="slider-bar-row">
+                            <input type="range" id="lambdaSlider" min="380" max="760" value="589" step="1">
+                            <div class="input-unit-group">
+                                <input type="number" id="lambdaNum" value="589" step="1">
+                                <span>nm</span>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="slider-wrap">
+                        <div class="slider-label">
+                            <span>介质折射率 n</span>
+                            <span id="nVal">1.000</span>
+                        </div>
+                        <div class="slider-bar-row">
+                            <input type="range" id="nSlider" min="1.0" max="2.5" value="1.0" step="0.01">
+                            <div class="input-unit-group">
+                                <input type="number" id="nNum" value="1.0" step="0.01">
+                                <span>n</span>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="group">
+                    <div class="group-header">📊 实时仿真数据</div>
+                    <div class="data-row">
+                        <div class="data-card">
+                            <div class="data-label">条纹间距 Δx</div>
+                            <div class="data-value" id="deltaXVal">--</div>
+                        </div>
+                        <div class="data-card">
+                            <div class="data-label">最大厚度 d<sub>max</sub></div>
+                            <div class="data-value" id="dMaxVal">--</div>
+                        </div>
+                    </div>
+                    <div class="data-row" style="margin-top: 10px;">
+                        <div class="data-card">
+                            <div class="data-label">可见条纹数 N</div>
+                            <div class="data-value" id="stripeCountVal">--</div>
+                        </div>
+                        <div class="data-card">
+                            <div class="data-label">最大光程差</div>
+                            <div class="data-value" id="pathDiffVal">--</div>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="group">
+                    <div class="group-header">🔧 表面平整度检测</div>
+                    <div class="check-row">
+                        <input type="checkbox" id="defectCheck">
+                        <label>启用表面缺陷</label>
+                    </div>
+                    <div class="slider-wrap">
+                        <div class="slider-label">
+                            <span>缺陷位置</span>
+                            <span id="defectPosVal">0.50</span>
+                        </div>
+                        <input type="range" id="defectPos" min="0.1" max="0.9" value="0.5" step="0.05">
+                    </div>
+                    <div class="slider-wrap">
+                        <div class="slider-label">
+                            <span>缺陷高度（正凸负凹）</span>
+                            <span id="defectHeightVal">0.10 μm</span>
+                        </div>
+                        <input type="range" id="defectHeight" min="-2.0" max="2.0" value="0.1" step="0.05">
+                    </div>
+                </div>
+
+                <div class="group">
+                    <div class="group-header">🔄 自动变化控制</div>
+                    <div class="check-row">
+                        <input type="checkbox" id="autoAngleCheck">
+                        <label>夹角自动变化</label>
+                    </div>
+                    <div class="check-row">
+                        <input type="checkbox" id="autoLengthCheck">
+                        <label>长度自动变化</label>
+                    </div>
+                    <div class="check-row">
+                        <input type="checkbox" id="autoLambdaCheck">
+                        <label>波长自动变化<span id="lambdaAutoTip"></span></label>
+                    </div>
+                    <div class="check-row">
+                        <input type="checkbox" id="autoNCheck">
+                        <label>折射率自动变化</label>
+                    </div>
+
+                    <div class="speed-slider-wrap">
+                        <div class="group-header">动画速度</div>
+                        <input id="speedSlider" min="0" max="2" value="1" step="1" type="range" style="width:100%;margin:8px 0;">
+                        <div class="speed-label-row">
+                            <span>慢速</span>
+                            <span>中速</span>
+                            <span>快速</span>
+                        </div>
+                    </div>
+
+                    <div class="auto-btn-row">
+                        <button class="auto-reset-btn" onclick="resetAll()">重置全部参数</button>
+                        <button class="auto-run-btn" id="autoRunBtn" onclick="toggleAutoRun()">▶ 开始自动变化</button>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div class="modal-mask" id="modalMask">
+        <div class="modal-box">
+            <h3 class="modal-title" id="modalTitle"></h3>
+            <div id="modalContent"></div>
+            <button class="modal-close-btn" onclick="closeModal()">关闭窗口</button>
+        </div>
+    </div>
+
+    <script>
+        (function() {
+            // ============ 物理常数 ============
+            const LAMBDA_REF = 589e-9;
+            const N_REF = 1.0;
+            const ALPHA_MIN_RAD = 0.00002;
+            const ALPHA_MAX_RAD = 0.0012;
+
+            const state = {
+                alphaRad: 0.00006,
+                lengthMM: 55,
+                lambdaNM: 589,
+                n: 1.0,
+                isWhiteLight: false,
+                defectEnabled: false,
+                defectPos: 0.5,
+                defectHeight: 0.1,
+                angleDir: 1,
+                lenDir: 1,
+                lamDir: 1,
+                nDir: 1
+            };
+
+            const rotateState = {
+                rotX: -0.4,
+                rotY: 0.6,
+                isDragging: false,
+                lastX: 0,
+                lastY: 0
+            };
+
+            const viewState = {
+                showFringe: true,
+                showSection: false,
+                showDefect: false
+            };
+
+            let autoRunning = false;
+            let autoTimer = null;
+            const speedStep = [1, 4, 10];
+            const nGlass = 1.5;
+
+            // ============ Canvas 元素 ============
+            const model3DCanvas = document.getElementById('model3DCanvas');
+            const model3DCtx = model3DCanvas.getContext('2d');
+            const waveDiagramCanvas = document.getElementById('waveDiagramCanvas');
+            const waveDiagramCtx = waveDiagramCanvas.getContext('2d');
+            const sectionCanvas = document.getElementById('sectionCanvas');
+            const sectionCtx = sectionCanvas.getContext('2d');
+            const fringeCanvas = document.getElementById('fringeCanvas');
+            const fringeCtx = fringeCanvas.getContext('2d');
+            const defectCanvas = document.getElementById('defectCanvas');
+            const defectCtx = defectCanvas.getContext('2d');
+
+            const angleSlider = document.getElementById('angleSlider');
+            const angleNum = document.getElementById('angleNum');
+            const angleVal = document.getElementById('angleVal');
+            const lengthSlider = document.getElementById('lengthSlider');
+            const lengthNum = document.getElementById('lengthNum');
+            const lengthVal = document.getElementById('lengthVal');
+            const lambdaSlider = document.getElementById('lambdaSlider');
+            const lambdaNum = document.getElementById('lambdaNum');
+            const lambdaVal = document.getElementById('lambdaVal');
+            const nSlider = document.getElementById('nSlider');
+            const nNum = document.getElementById('nNum');
+            const nVal = document.getElementById('nVal');
+
+            const deltaXVal = document.getElementById('deltaXVal');
+            const dMaxVal = document.getElementById('dMaxVal');
+            const pathDiffVal = document.getElementById('pathDiffVal');
+            const stripeCountVal = document.getElementById('stripeCountVal');
+            const defectResult = document.getElementById('defectResult');
+
+            const defectCheck = document.getElementById('defectCheck');
+            const defectPosSlider = document.getElementById('defectPos');
+            const defectHeightSlider = document.getElementById('defectHeight');
+            const defectPosVal = document.getElementById('defectPosVal');
+            const defectHeightVal = document.getElementById('defectHeightVal');
+
+            const btnMono = document.getElementById('btnMono');
+            const btnWhite = document.getElementById('btnWhite');
+            const modelWrap = document.getElementById('modelWrap');
+            const lambdaAutoTip = document.getElementById('lambdaAutoTip');
+            const modalMask = document.getElementById('modalMask');
+            const modalTitle = document.getElementById('modalTitle');
+            const modalContent = document.getElementById('modalContent');
+
+            // ============ 角度映射 ============
+            function sliderToAlphaRad(t) {
+                const clamped = Math.max(0, Math.min(1, t));
+                return ALPHA_MIN_RAD + (ALPHA_MAX_RAD - ALPHA_MIN_RAD) * clamped * clamped;
+            }
+
+            function getAngleRad() { return state.alphaRad; }
+
+            function getAngleDeg() { return state.alphaRad * 180 / Math.PI; }
+
+            function getLambdaMeter() { return state.lambdaNM * 1e-9; }
+
+            function getLengthMeter() { return state.lengthMM * 1e-3; }
+
+            // ============ 厚度计算 ============
+            function getThicknessAtMeter(xMeter, yNorm = 0.5) {
+                let d = xMeter * Math.tan(getAngleRad());
+                if (state.defectEnabled) {
+                    const centerM = state.defectPos * getLengthMeter();
+                    const widthM = getLengthMeter() * 0.05;
+                    const gaussX = Math.exp(-((xMeter - centerM) ** 2) / (2 * widthM ** 2));
+                    const sigmaY = 0.3;
+                    const gaussY = Math.exp(-((yNorm - 0.5) ** 2) / (2 * sigmaY ** 2));
+                    const defectAmp = state.defectHeight * 1e-6;
+                    d += defectAmp * gaussX * gaussY;
+                }
+                return d;
+            }
+
+            function getThicknessAtMeterXonly(xMeter) {
+                let d = xMeter * Math.tan(getAngleRad());
+                if (state.defectEnabled) {
+                    const centerM = state.defectPos * getLengthMeter();
+                    const widthM = getLengthMeter() * 0.05;
+                    const defectAmp = state.defectHeight * 1e-6;
+                    d += defectAmp * Math.exp(-((xMeter - centerM) ** 2) / (2 * widthM ** 2));
+                }
+                return d;
+            }
+
+            function getFringeSpacingMeter() {
+                const alpha = getAngleRad();
+                if (alpha < 1e-12) return Infinity;
+                return getLambdaMeter() / (2 * state.n * Math.tan(alpha));
+            }
+
+            function getFringeCount() {
+                const alpha = getAngleRad();
+                if (alpha < 1e-12) return 0;
+                const L = getLengthMeter();
+                const lam = getLambdaMeter();
+                return Math.floor(2 * state.n * L * Math.tan(alpha) / lam);
+            }
+
+            function getMaxThicknessMeter() {
+                return getThicknessAtMeterXonly(getLengthMeter());
+            }
+
+            function getMaxPathDiffMeter() {
+                return 2 * state.n * getMaxThicknessMeter() + getLambdaMeter() / 2;
+            }
+
+            function waveToRgb(wl) {
+                let r = 0,
+                    g = 0,
+                    b = 0;
+                if (wl >= 380 && wl < 440) { r = -(wl - 440) / 60;
+                    g = 0;
+                    b = 1; } else if (wl >= 440 && wl < 490) { r = 0;
+                    g = (wl - 440) / 50;
+                    b = 1; } else if (wl >= 490 && wl < 510) { r = 0;
+                    g = 1;
+                    b = -(wl - 510) / 20; } else if (wl >= 510 && wl < 580) { r = (wl - 510) / 70;
+                    g = 1;
+                    b = 0; } else if (wl >= 580 && wl < 645) { r = 1;
+                    g = -(wl - 645) / 65;
+                    b = 0; } else if (wl >= 645 && wl <= 760) { r = 1;
+                    g = 0;
+                    b = 0; }
+                let fade = 1.0;
+                if (wl < 420) fade = 0.3 + 0.7 * (wl - 380) / 40;
+                if (wl > 700) fade = 0.3 + 0.7 * (760 - wl) / 60;
+                r *= fade;
+                g *= fade;
+                b *= fade;
+                return { r: Math.round(Math.min(1, r) * 255), g: Math.round(Math.min(1, g) * 255), b: Math.round(Math.min(1,
+                        b) * 255) };
+            }
+
+            // ============ 绘制函数 ============
+            function drawWaveDiagram() {
+                const ctx = waveDiagramCtx;
+                const W = waveDiagramCanvas.width,
+                    H = waveDiagramCanvas.height;
+                ctx.clearRect(0, 0, W, H);
+                const mediaY = H - 20,
+                    amp = 10,
+                    waveLen = 18;
+                const leftX = W * 0.28,
+                    rightX = W * 0.72;
+                ctx.fillStyle = 'rgba(180,180,180,0.25)';
+                ctx.strokeStyle = 'rgba(200,200,200,0.6)';
+                ctx.lineWidth = 1;
+                ctx.fillRect(10, mediaY, W - 20, 18);
+                ctx.strokeRect(10, mediaY, W - 20, 18);
+
+                function drawVerticalWave(x, yStart, yEnd, amplitude, wavelength, phase, color, dashed) {
+                    ctx.save();
+                    ctx.strokeStyle = color;
+                    ctx.lineWidth = 1.8;
+                    if (dashed) ctx.setLineDash([4, 3]);
+                    else ctx.setLineDash([]);
+                    ctx.beginPath();
+                    const dir = yEnd > yStart ? 1 : -1;
+                    const len = Math.abs(yEnd - yStart);
+                    for (let i = 0; i <= len; i++) {
+                        const y = yStart + i * dir;
+                        const offset = amplitude * Math.sin((i / wavelength) * Math.PI * 2 + phase);
+                        if (i === 0) ctx.moveTo(x + offset, y);
+                        else ctx.lineTo(x + offset, y);
+                    }
+                    ctx.stroke();
+                    ctx.setLineDash([]);
+                    ctx.restore();
+                }
+                drawVerticalWave(leftX, 12, mediaY, amp, waveLen, 0, '#ff6677', true);
+                drawVerticalWave(leftX - 3, mediaY, 12, amp, waveLen, Math.PI, '#ff6677', false);
+                drawVerticalWave(leftX + 3, mediaY, 12, amp, waveLen, 0, '#ff6677', false);
+                ctx.fillStyle = '#ff6677';
+                ctx.font = 'bold 11px sans-serif';
+                ctx.textAlign = 'center';
+                ctx.fillText('暗条纹（相消干涉）', leftX, 10);
+
+                drawVerticalWave(rightX, 12, mediaY, amp, waveLen, 0, '#3dff9a', true);
+                drawVerticalWave(rightX - 3, mediaY, 12, amp, waveLen, 0, '#3dff9a', false);
+                drawVerticalWave(rightX + 3, mediaY, 12, amp, waveLen, 0, '#3dff9a', false);
+                ctx.fillStyle = '#3dff9a';
+                ctx.font = 'bold 11px sans-serif';
+                ctx.fillText('明条纹（相长干涉）', rightX, 10);
+            }
+
+            function project(x, y, z, cx, cy, scale) {
+                const cosY = Math.cos(rotateState.rotY),
+                    sinY = Math.sin(rotateState.rotY);
+                const x1 = x * cosY - z * sinY,
+                    z1 = x * sinY + z * cosY;
+                const cosX = Math.cos(rotateState.rotX),
+                    sinX = Math.sin(rotateState.rotX);
+                const y1 = y * cosX - z1 * sinX,
+                    z2 = y * sinX + z1 * cosX;
+                const perspective = 600;
+                const denom = perspective + z2;
+                const factor = denom > 10 ? perspective / denom : perspective / 10;
+                return { x: cx + x1 * factor * scale, y: cy + y1 * factor * scale, z: z2, factor: factor };
+            }
+
+            function draw3DModel() {
+                const ctx = model3DCtx;
+                const W = model3DCanvas.width,
+                    H = model3DCanvas.height;
+                ctx.clearRect(0, 0, W, H);
+                const cx = W / 2,
+                    cy = H / 2 + 20,
+                    scale = 3.5;
+                const theta = getAngleRad();
+                const len = state.lengthMM * 0.8,
+                    glassThick = 3,
+                    width = 25;
+                // 【系数1】3D模型角度视觉缩放 改为 100
+                const lift = len * Math.tan(theta) * 100;
+                const vertices = {
+                    botTopFrontLeft: { x: -len / 2, y: 0, z: -width / 2 },
+                    botTopFrontRight: { x: len / 2, y: 0, z: -width / 2 },
+                    botTopBackLeft: { x: -len / 2, y: 0, z: width / 2 },
+                    botTopBackRight: { x: len / 2, y: 0, z: width / 2 },
+                    botBotFrontLeft: { x: -len / 2, y: glassThick, z: -width / 2 },
+                    botBotFrontRight: { x: len / 2, y: glassThick, z: -width / 2 },
+                    botBotBackLeft: { x: -len / 2, y: glassThick, z: width / 2 },
+                    botBotBackRight: { x: len / 2, y: glassThick, z: width / 2 },
+                    topBotFrontLeft: { x: -len / 2, y: 0, z: -width / 2 },
+                    topBotFrontRight: { x: len / 2, y: -lift, z: -width / 2 },
+                    topBotBackLeft: { x: -len / 2, y: 0, z: width / 2 },
+                    topBotBackRight: { x: len / 2, y: -lift, z: width / 2 },
+                    topTopFrontLeft: { x: -len / 2, y: -glassThick, z: -width / 2 },
+                    topTopFrontRight: { x: len / 2, y: -lift - glassThick, z: -width / 2 },
+                    topTopBackLeft: { x: -len / 2, y: -glassThick, z: width / 2 },
+                    topTopBackRight: { x: len / 2, y: -lift - glassThick, z: width / 2 },
+                };
+                const proj = {};
+                for (const key in vertices) proj[key] = project(vertices[key].x, vertices[key].y, vertices[key].z, cx, cy,
+                    scale);
+                const faces = [
+                    { points: ['botTopFrontLeft', 'botTopFrontRight', 'botBotFrontRight', 'botBotFrontLeft'],
+                        color: 'rgba(100,170,120,0.35)', z: (proj.botTopFrontLeft.z + proj.botTopFrontRight.z) / 2 },
+                    { points: ['botTopFrontRight', 'botTopBackRight', 'botBotBackRight', 'botBotFrontRight'],
+                        color: 'rgba(80,140,100,0.3)', z: (proj.botTopFrontRight.z + proj.botTopBackRight.z) / 2 },
+                    { points: ['botTopFrontLeft', 'botTopFrontRight', 'botTopBackRight', 'botTopBackLeft'],
+                        color: 'rgba(120,190,140,0.45)', z: (proj.botTopFrontLeft.z + proj.botTopBackRight.z) / 2 },
+                    { points: ['topBotFrontLeft', 'topBotFrontRight', 'botTopFrontRight', 'botTopFrontLeft'],
+                        color: 'rgba(100,180,255,0.15)', z: (proj.topBotFrontLeft.z + proj.topBotFrontRight.z) / 2 },
+                    { points: ['topTopFrontLeft', 'topTopFrontRight', 'topBotFrontRight', 'topBotFrontLeft'],
+                        color: 'rgba(130,180,230,0.35)', z: (proj.topTopFrontLeft.z + proj.topTopFrontRight.z) / 2 },
+                    { points: ['topTopFrontRight', 'topTopBackRight', 'topBotBackRight', 'topBotFrontRight'],
+                        color: 'rgba(100,150,200,0.3)', z: (proj.topTopFrontRight.z + proj.topTopBackRight.z) / 2 },
+                    { points: ['topTopFrontLeft', 'topTopFrontRight', 'topTopBackRight', 'topTopBackLeft'],
+                        color: 'rgba(160,210,255,0.45)', z: (proj.topTopFrontLeft.z + proj.topTopBackRight.z) / 2 },
+                ];
+                faces.sort((a, b) => b.z - a.z);
+                faces.forEach(face => {
+                    ctx.beginPath();
+                    face.points.forEach((p, i) => { const pt = proj[p]; if (i === 0) ctx.moveTo(pt.x, pt.y);
+                        else ctx.lineTo(pt.x, pt.y); });
+                    ctx.closePath();
+                    ctx.fillStyle = face.color;
+                    ctx.fill();
+                    ctx.strokeStyle = 'rgba(180,220,255,0.4)';
+                    ctx.lineWidth = 1;
+                    ctx.stroke();
+                });
+                ctx.strokeStyle = '#ff5e5e';
+                ctx.lineWidth = 2;
+                ctx.beginPath();
+                ctx.moveTo(proj.topBotFrontLeft.x, proj.topBotFrontLeft.y);
+                ctx.lineTo(proj.topBotBackLeft.x, proj.topBotBackLeft.y);
+                ctx.stroke();
+                ctx.fillStyle = '#ff8888';
+                ctx.font = 'bold 12px sans-serif';
+                ctx.fillText('棱边 O', proj.topBotFrontLeft.x - 30, proj.topBotFrontLeft.y - 5);
+            }
+
+            function drawSection() {
+                const W = sectionCanvas.width,
+                    H = sectionCanvas.height;
+                const ctx = sectionCtx;
+                ctx.clearRect(0, 0, W, H);
+                const theta = getAngleRad();
+                const baseY = H - 30,
+                    apexX = 40,
+                    farX = W - 40;
+                // 【系数2】截面图角度视觉缩放 改为 100
+                const apexY = baseY - (farX - apexX) * Math.tan(theta) * 100;
+                ctx.fillStyle = 'rgba(100,160,120,0.4)';
+                ctx.fillRect(apexX - 5, baseY, farX - apexX + 10, 10);
+                ctx.fillStyle = state.n > 1.001 ? 'rgba(255,180,70,0.2)' : 'rgba(180,210,255,0.12)';
+                ctx.beginPath();
+                ctx.moveTo(apexX, apexY);
+                ctx.lineTo(farX, baseY);
+                ctx.lineTo(apexX, baseY);
+                ctx.closePath();
+                ctx.fill();
+                if (state.defectEnabled) {
+                    const defectX = apexX + (farX - apexX) * state.defectPos;
+                    const defectAmp = state.defectHeight * 15;
+                    ctx.fillStyle = state.defectHeight > 0 ? 'rgba(255,80,80,0.35)' : 'rgba(80,180,255,0.35)';
+                    ctx.beginPath();
+                    for (let x = defectX - 25; x <= defectX + 25; x++) {
+                        const gauss = Math.exp(-((x - defectX) ** 2) / (2 * 18 ** 2));
+                        const y = baseY - (x - apexX) * Math.tan(theta) - defectAmp * gauss;
+                        if (x === defectX - 25) ctx.moveTo(x, y);
+                        else ctx.lineTo(x, y);
+                    }
+                    ctx.lineTo(defectX + 25, baseY);
+                    ctx.lineTo(defectX - 25, baseY);
+                    ctx.closePath();
+                    ctx.fill();
+                }
+                ctx.strokeStyle = '#8ab4e0';
+                ctx.lineWidth = 2;
+                ctx.beginPath();
+                ctx.moveTo(apexX, apexY);
+                ctx.lineTo(farX, baseY);
+                ctx.stroke();
+                ctx.fillStyle = '#8096b8';
+                ctx.font = '11px sans-serif';
+                ctx.fillText('厚端', apexX - 10, baseY + 22);
+                ctx.fillText('薄端（棱边）', farX - 40, baseY + 22);
+            }
+
+            function drawFringe() {
+                const W = fringeCanvas.width,
+                    H = fringeCanvas.height;
+                const ctx = fringeCtx;
+                ctx.clearRect(0, 0, W, H);
+
+                const alpha = getAngleRad();
+                const lambdaM = getLambdaMeter();
+                const n = state.n;
+                const L = getLengthMeter();
+                const isWhite = state.isWhiteLight;
+
+                const bg = ctx.createLinearGradient(0, 0, W, H);
+                bg.addColorStop(0, "#050810");
+                bg.addColorStop(1, "#10182b");
+                ctx.fillStyle = bg;
+                ctx.fillRect(0, 0, W, H);
+
+                if (isWhite) {
+                    const wlR = 700e-9,
+                        wlG = 546e-9,
+                        wlB = 436e-9;
+                    const imageData = ctx.createImageData(W, H);
+                    const data = imageData.data;
+                    for (let py = 0; py < H; py++) {
+                        const yNorm = py / H;
+                        for (let px = 0; px < W; px++) {
+                            const xM = (px / W) * L;
+                            const dM = getThicknessAtMeter(xM, yNorm);
+                            const phaseR = 4 * Math.PI * n * dM / wlR + Math.PI;
+                            const phaseG = 4 * Math.PI * n * dM / wlG + Math.PI;
+                            const phaseB = 4 * Math.PI * n * dM / wlB + Math.PI;
+                            const iR = (1 + Math.cos(phaseR)) / 2;
+                            const iG = (1 + Math.cos(phaseG)) / 2;
+                            const iB = (1 + Math.cos(phaseB)) / 2;
+                            const ir = Math.round(20 + iR * 200);
+                            const ig = Math.round(20 + iG * 200);
+                            const ib = Math.round(20 + iB * 200);
+                            const idx = (py * W + px) * 4;
+                            data[idx] = Math.min(255, ir);
+                            data[idx + 1] = Math.min(255, ig);
+                            data[idx + 2] = Math.min(255, ib);
+                            data[idx + 3] = 255;
+                        }
+                    }
+                    ctx.putImageData(imageData, 0, 0);
+                } else {
+                    const rgb = waveToRgb(state.lambdaNM);
+                    const imageData = ctx.createImageData(W, H);
+                    const data = imageData.data;
+                    for (let py = 0; py < H; py++) {
+                        const yNorm = py / H;
+                        for (let px = 0; px < W; px++) {
+                            const xM = (px / W) * L;
+                            const dM = getThicknessAtMeter(xM, yNorm);
+                            const phase = 4 * Math.PI * n * dM / lambdaM + Math.PI;
+                            const intensity = (1 + Math.cos(phase)) / 2;
+                            const bright = Math.pow(intensity, 1.3);
+                            const ir = Math.round(rgb.r * 0.1 + rgb.r * 0.9 * bright);
+                            const ig = Math.round(rgb.g * 0.1 + rgb.g * 0.9 * bright);
+                            const ib = Math.round(rgb.b * 0.1 + rgb.b * 0.9 * bright);
+                            const idx = (py * W + px) * 4;
+                            data[idx] = Math.min(255, ir);
+                            data[idx + 1] = Math.min(255, ig);
+                            data[idx + 2] = Math.min(255, ib);
+                            data[idx + 3] = 255;
+                        }
+                    }
+                    ctx.putImageData(imageData, 0, 0);
+                }
+
+                const spacingM = (alpha > 1e-12) ? lambdaM / (2 * n * Math.tan(alpha)) : Infinity;
+                ctx.fillStyle = 'rgba(0,0,0,0.55)';
+                ctx.fillRect(8, 8, 250, 76);
+                ctx.fillStyle = '#f8fbff';
+                ctx.font = '13px Segoe UI, sans-serif';
+                ctx.fillText(`α = ${getAngleDeg().toFixed(4)}°`, 16, 30);
+                const spacingMM = spacingM * 1e3;
+                ctx.fillText(`Δx = ${spacingM === Infinity ? '∞' : spacingMM.toFixed(3) + ' mm'}`, 16, 52);
+                const nStripe = getFringeCount();
+                ctx.fillText(`N ≈ ${nStripe} 条`, 16, 74);
+
+                ctx.fillStyle = '#8096b8';
+                ctx.font = '11px sans-serif';
+                ctx.fillText('← 厚端', 5, H - 5);
+                ctx.fillText('薄端（棱边） →', W - 95, H - 5);
+            }
+
+            function drawDefect() {
+                const W = defectCanvas.width,
+                    H = defectCanvas.height;
+                const ctx = defectCtx;
+                ctx.clearRect(0, 0, W, H);
+                ctx.fillStyle = '#f5f5f0';
+                ctx.fillRect(0, 0, W, H);
+
+                const splitY = H * 0.38,
+                    padX = 50,
+                    drawW = W - padX * 2;
+                // 【系数3】缺陷检测图角度视觉缩放 改为 100
+                const theta = getAngleRad() * 100;
+                const defectX = padX + drawW * state.defectPos;
+                const baseY = splitY - 10;
+                const apexY = baseY - drawW * Math.sin(theta);
+                const upperGlassThickness = 16;
+
+                ctx.fillStyle = '#b8d8c8';
+                ctx.strokeStyle = '#333';
+                ctx.lineWidth = 1.8;
+                ctx.fillRect(padX, baseY, drawW, 14);
+                ctx.strokeRect(padX, baseY, drawW, 14);
+
+                ctx.fillStyle = '#c8ddf8';
+                ctx.strokeStyle = '#2c5f8a';
+                ctx.lineWidth = 2;
+                ctx.beginPath();
+                ctx.moveTo(padX, apexY - upperGlassThickness);
+                ctx.lineTo(padX + drawW, baseY - upperGlassThickness);
+                ctx.lineTo(padX + drawW, baseY);
+                ctx.lineTo(padX, apexY);
+                ctx.closePath();
+                ctx.fill();
+                ctx.stroke();
+
+                ctx.fillStyle = 'rgba(139, 69, 19, 0.25)';
+                ctx.beginPath();
+                ctx.moveTo(padX, apexY);
+                ctx.lineTo(padX + drawW, baseY);
+                ctx.lineTo(padX + drawW, baseY + 2);
+                ctx.lineTo(padX, apexY + 2);
+                ctx.closePath();
+                ctx.fill();
+
+                if (state.defectEnabled) {
+                    const defectAmp = state.defectHeight * 8;
+                    ctx.fillStyle = state.defectHeight > 0 ? 'rgba(232,100,40,0.6)' : 'rgba(40,120,220,0.6)';
+                    ctx.beginPath();
+                    for (let x = defectX - 22; x <= defectX + 22; x++) {
+                        const gauss = Math.exp(-((x - defectX) ** 2) / (2 * 15 ** 2));
+                        const y = baseY - defectAmp * gauss;
+                        if (x === defectX - 22) ctx.moveTo(x, y);
+                        else ctx.lineTo(x, y);
+                    }
+                    ctx.lineTo(defectX + 22, baseY);
+                    ctx.lineTo(defectX - 22, baseY);
+                    ctx.closePath();
+                    ctx.fill();
+                    ctx.strokeStyle = '#c0392b';
+                    ctx.lineWidth = 1.5;
+                    ctx.stroke();
+                }
+
+                ctx.fillStyle = '#e74c3c';
+                ctx.font = 'bold 11px sans-serif';
+                ctx.fillText('厚端', padX - 20, baseY + 6);
+                ctx.fillText('棱边O (薄端)', padX + drawW - 15, baseY + 6);
+
+                const fringeTop = splitY + 40,
+                    fringeH = H - fringeTop - 25;
+                const stripeCount = 12;
+                const spacing = drawW / stripeCount;
+
+                ctx.fillStyle = '#4a3c1a';
+                ctx.fillRect(padX, fringeTop, drawW, fringeH);
+                ctx.strokeStyle = '#666';
+                ctx.lineWidth = 1;
+                ctx.strokeRect(padX, fringeTop, drawW, fringeH);
+                ctx.fillStyle = '#8B7355';
+                ctx.font = '11px sans-serif';
+                ctx.textAlign = 'center';
+                ctx.fillText('干涉条纹（俯视图）', padX + drawW / 2, fringeTop - 10);
+                ctx.textAlign = 'start';
+
+                const bendPx = state.defectEnabled ? -state.defectHeight * 12 : 0;
+                const influenceRadius = drawW * 0.15;
+
+                ctx.strokeStyle = '#d4a76a';
+                ctx.lineWidth = Math.max(2, spacing * 0.4);
+
+                for (let i = 0; i < stripeCount; i++) {
+                    const baseX = padX + spacing * (i + 0.5);
+                    ctx.beginPath();
+                    for (let y = fringeTop; y <= fringeTop + fringeH; y++) {
+                        const t = (y - fringeTop) / fringeH;
+                        const gaussWeight = Math.exp(-((t - 0.5) ** 2) / (2 * 0.2 ** 2));
+                        let offsetX = 0;
+                        if (state.defectEnabled && Math.abs(bendPx) > 0.1) {
+                            const distFromDefect = (baseX - defectX) / influenceRadius;
+                            const spatialWeight = Math.exp(-(distFromDefect ** 2) / 2);
+                            offsetX = bendPx * gaussWeight * spatialWeight;
+                        }
+                        const x = baseX + offsetX;
+                        if (y === fringeTop) ctx.moveTo(x, y);
+                        else ctx.lineTo(x, y);
+                    }
+                    ctx.stroke();
+                }
+
+                if (state.defectEnabled) {
+                    ctx.fillStyle = 'rgba(255,0,0,0.3)';
+                    ctx.beginPath();
+                    ctx.arc(defectX, fringeTop + fringeH / 2, 6, 0, 2 * Math.PI);
+                    ctx.fill();
+                    ctx.fillStyle = 'rgba(255,0,0,0.7)';
+                    ctx.font = '10px sans-serif';
+                    ctx.textAlign = 'center';
+                    ctx.fillText('●缺陷', defectX, fringeTop + fringeH / 2 - 12);
+                    ctx.textAlign = 'start';
+                }
+
+                if (!state.defectEnabled) {
+                    defectResult.innerHTML =
+                        '💡 启用表面缺陷后，可通过条纹弯曲方向判断表面凹凸：凸起向厚端弯曲，凹陷向薄端弯曲';
+                } else {
+                    const isConvex = state.defectHeight > 0;
+                    const type = isConvex ? '凸起' : '凹陷';
+                    const direction = isConvex ? '向厚端（右侧）弯曲' : '向薄端（左侧）弯曲';
+                    const className = isConvex ? 'convex' : 'concave';
+                    defectResult.innerHTML =
+                        `✅ <strong>判断结论：</strong>当前为 <span class="${className}">${type}</span> 缺陷，条纹<strong>${direction}</strong>。<br>📐 高度估算：Δh ≈ (a/b)·(λ/2) &nbsp; 条纹弯曲方向与缺陷类型相反（凸起→向厚端弯，凹陷→向薄端弯）`;
+                }
+            }
+
+            // ============ 数据更新 ============
+            function updateData() {
+                const spacingM = getFringeSpacingMeter();
+                const spacingMM = spacingM === Infinity ? Infinity : spacingM * 1e3;
+                deltaXVal.textContent = spacingMM === Infinity ? '∞' : spacingMM.toFixed(3) + ' μm';
+
+                const dMaxM = getMaxThicknessMeter();
+                dMaxVal.textContent = (dMaxM * 1e6).toFixed(3) + ' μm';
+
+                const pathDiffM = getMaxPathDiffMeter();
+                pathDiffVal.textContent = (pathDiffM * 1e6).toFixed(2) + ' μm';
+
+                const nStripe = getFringeCount();
+                stripeCountVal.textContent = nStripe;
+
+                defectPosVal.textContent = state.defectPos.toFixed(2);
+                defectHeightVal.textContent = state.defectHeight.toFixed(2) + ' μm';
+            }
+
+            // ============ 控制逻辑 ============
+            function syncAngleFromSlider() {
+                const t = Number(angleSlider.value) / 100;
+                const alphaRad = sliderToAlphaRad(t);
+                state.alphaRad = alphaRad;
+                const deg = alphaRad * 180 / Math.PI;
+                angleNum.value = deg.toFixed(4);
+                angleVal.textContent = deg.toFixed(4) + '°';
+            }
+
+            function syncAngleFromNum() {
+                let deg = parseFloat(angleNum.value);
+                if (isNaN(deg)) deg = 0;
+                const alphaRad = deg * Math.PI / 180;
+                const clamped = Math.max(ALPHA_MIN_RAD, Math.min(ALPHA_MAX_RAD, alphaRad));
+                state.alphaRad = clamped;
+                const t = (clamped - ALPHA_MIN_RAD) / (ALPHA_MAX_RAD - ALPHA_MIN_RAD);
+                const sliderVal = Math.sqrt(t) * 100;
+                angleSlider.value = Math.round(Math.max(0, Math.min(100, sliderVal)));
+                const degDisplay = clamped * 180 / Math.PI;
+                angleNum.value = degDisplay.toFixed(4);
+                angleVal.textContent = degDisplay.toFixed(4) + '°';
+            }
+
+            function bindControl() {
+                angleSlider.addEventListener('input', () => { syncAngleFromSlider();
+                    refreshAll(); });
+                angleNum.addEventListener('blur', () => { syncAngleFromNum();
+                    refreshAll(); });
+                angleNum.addEventListener('keydown', (e) => {
+                    if (e.key === 'Enter') { e.preventDefault();
+                        syncAngleFromNum();
+                        refreshAll(); }
+                });
+
+                lengthSlider.addEventListener('input', () => {
+                    state.lengthMM = parseFloat(lengthSlider.value);
+                    lengthNum.value = state.lengthMM.toFixed(1);
+                    lengthVal.textContent = state.lengthMM.toFixed(1) + ' mm';
+                    refreshAll();
+                });
+                lengthNum.addEventListener('blur', () => {
+                    let v = parseFloat(lengthNum.value);
+                    if (isNaN(v)) v = 55;
+                    v = Math.max(20, Math.min(60, v));
+                    state.lengthMM = v;
+                    lengthSlider.value = v;
+                    lengthNum.value = v.toFixed(1);
+                    lengthVal.textContent = v.toFixed(1) + ' mm';
+                    refreshAll();
+                });
+                lengthNum.addEventListener('keydown', (e) => {
+                    if (e.key === 'Enter') { e.preventDefault();
+                        lengthNum.blur(); }
+                });
+
+                lambdaSlider.addEventListener('input', () => {
+                    state.lambdaNM = parseFloat(lambdaSlider.value);
+                    lambdaNum.value = Math.round(state.lambdaNM);
+                    lambdaVal.textContent = Math.round(state.lambdaNM) + ' nm';
+                    refreshAll();
+                });
+                lambdaNum.addEventListener('blur', () => {
+                    let v = parseFloat(lambdaNum.value);
+                    if (isNaN(v)) v = 589;
+                    v = Math.max(380, Math.min(760, v));
+                    state.lambdaNM = v;
+                    lambdaSlider.value = v;
+                    lambdaNum.value = Math.round(v);
+                    lambdaVal.textContent = Math.round(v) + ' nm';
+                    refreshAll();
+                });
+                lambdaNum.addEventListener('keydown', (e) => {
+                    if (e.key === 'Enter') { e.preventDefault();
+                        lambdaNum.blur(); }
+                });
+
+                nSlider.addEventListener('input', () => {
+                    state.n = parseFloat(nSlider.value);
+                    nNum.value = state.n.toFixed(2);
+                    nVal.textContent = state.n.toFixed(2);
+                    refreshAll();
+                });
+                nNum.addEventListener('blur', () => {
+                    let v = parseFloat(nNum.value);
+                    if (isNaN(v)) v = 1.0;
+                    v = Math.max(1.0, Math.min(2.5, v));
+                    state.n = v;
+                    nSlider.value = v;
+                    nNum.value = v.toFixed(2);
+                    nVal.textContent = v.toFixed(2);
+                    refreshAll();
+                });
+                nNum.addEventListener('keydown', (e) => {
+                    if (e.key === 'Enter') { e.preventDefault();
+                        nNum.blur(); }
+                });
+
+                defectCheck.addEventListener('change', () => {
+                    state.defectEnabled = defectCheck.checked;
+                    refreshAll();
+                });
+                defectPosSlider.addEventListener('input', () => {
+                    state.defectPos = parseFloat(defectPosSlider.value);
+                    refreshAll();
+                });
+                defectHeightSlider.addEventListener('input', () => {
+                    state.defectHeight = parseFloat(defectHeightSlider.value);
+                    refreshAll();
+                });
+            }
+
+            // ============ 全局交互 ============
+            window.toggleView = function(type) {
+                if (type === 'defect') {
+                    viewState.showDefect = !viewState.showDefect;
+                    const btn = document.getElementById('btnDefect');
+                    const normalViews = document.getElementById('normalViews');
+                    const defectView = document.getElementById('defectView');
+                    if (viewState.showDefect) {
+                        normalViews.style.display = 'none';
+                        defectView.classList.add('active');
+                        btn.classList.add('active');
+                    } else {
+                        normalViews.style.display = 'flex';
+                        defectView.classList.remove('active');
+                        btn.classList.remove('active');
+                    }
+                } else {
+                    if (viewState.showDefect) {
+                        viewState.showDefect = false;
+                        document.getElementById('normalViews').style.display = 'flex';
+                        document.getElementById('defectView').classList.remove('active');
+                        document.getElementById('btnDefect').classList.remove('active');
+                    }
+                    if (type === 'fringe') {
+                        viewState.showFringe = !viewState.showFringe;
+                        document.getElementById('btnFringe').classList.toggle('active', viewState.showFringe);
+                        document.getElementById('cardFringe').classList.toggle('active', viewState.showFringe);
+                    } else if (type === 'section') {
+                        viewState.showSection = !viewState.showSection;
+                        document.getElementById('btnSection').classList.toggle('active', viewState.showSection);
+                        document.getElementById('cardSection').classList.toggle('active', viewState.showSection);
+                    }
+                }
+                refreshAll();
+            };
+
+            window.setLight = function(mode) {
+                state.isWhiteLight = mode === 'white';
+                const mono = mode === 'mono';
+                btnMono.classList.toggle('active', mono);
+                btnWhite.classList.toggle('active', !mono);
+                lambdaSlider.disabled = !mono;
+                lambdaNum.disabled = !mono;
+                lambdaAutoTip.textContent = state.isWhiteLight ? " (白光下无效)" : "";
+                refreshAll();
+            };
+
+            window.toggleAutoRun = function() {
+                const btn = document.getElementById('autoRunBtn');
+                if (autoRunning) {
+                    clearInterval(autoTimer);
+                    autoRunning = false;
+                    btn.classList.remove('pause');
+                    btn.textContent = '▶ 开始自动变化';
+                } else {
+                    autoRunning = true;
+                    btn.classList.add('pause');
+                    btn.textContent = '⏸ 暂停自动变化';
+                    const step = speedStep[Number(document.getElementById('speedSlider').value)];
+                    autoTimer = setInterval(() => {
+                        if (document.getElementById('autoAngleCheck').checked) {
+                            const dir = state.angleDir;
+                            let newAlpha = state.alphaRad + dir * step * 0.000001;
+                            if (newAlpha >= ALPHA_MAX_RAD) { newAlpha = ALPHA_MAX_RAD;
+                                state.angleDir = -1; }
+                            if (newAlpha <= ALPHA_MIN_RAD) { newAlpha = ALPHA_MIN_RAD;
+                                state.angleDir = 1; }
+                            state.alphaRad = newAlpha;
+                            const t = (newAlpha - ALPHA_MIN_RAD) / (ALPHA_MAX_RAD - ALPHA_MIN_RAD);
+                            angleSlider.value = Math.round(Math.sqrt(t) * 100);
+                            const deg = newAlpha * 180 / Math.PI;
+                            angleNum.value = deg.toFixed(4);
+                            angleVal.textContent = deg.toFixed(4) + '°';
+                        }
+                        if (document.getElementById('autoLengthCheck').checked) {
+                            state.lengthMM += state.lenDir * step * 0.1;
+                            if (state.lengthMM >= 60) { state.lengthMM = 60;
+                                state.lenDir = -1; }
+                            if (state.lengthMM <= 20) { state.lengthMM = 20;
+                                state.lenDir = 1; }
+                            lengthSlider.value = state.lengthMM;
+                            lengthNum.value = state.lengthMM.toFixed(1);
+                            lengthVal.textContent = state.lengthMM.toFixed(1) + ' mm';
+                        }
+                        if (document.getElementById('autoLambdaCheck').checked && !state.isWhiteLight) {
+                            state.lambdaNM += state.lamDir * step;
+                            if (state.lambdaNM >= 760) { state.lambdaNM = 760;
+                                state.lamDir = -1; }
+                            if (state.lambdaNM <= 380) { state.lambdaNM = 380;
+                                state.lamDir = 1; }
+                            lambdaSlider.value = state.lambdaNM;
+                            lambdaNum.value = Math.round(state.lambdaNM);
+                            lambdaVal.textContent = Math.round(state.lambdaNM) + ' nm';
+                        }
+                        if (document.getElementById('autoNCheck').checked) {
+                            state.n += state.nDir * step * 0.005;
+                            if (state.n >= 2.5) { state.n = 2.5;
+                                state.nDir = -1; }
+                            if (state.n <= 1.0) { state.n = 1.0;
+                                state.nDir = 1; }
+                            nSlider.value = state.n;
+                            nNum.value = state.n.toFixed(2);
+                            nVal.textContent = state.n.toFixed(2);
+                        }
+                        refreshAll();
+                    }, 30);
+                }
+            };
+
+            window.resetAll = function() {
+                if (autoRunning) {
+                    clearInterval(autoTimer);
+                    autoRunning = false;
+                    document.getElementById('autoRunBtn').classList.remove('pause');
+                    document.getElementById('autoRunBtn').textContent = '▶ 开始自动变化';
+                }
+                state.alphaRad = 0.00006;
+                state.lengthMM = 55;
+                state.lambdaNM = 589;
+                state.n = 1.0;
+                state.isWhiteLight = false;
+                state.defectEnabled = false;
+                state.defectPos = 0.5;
+                state.defectHeight = 0.1;
+                state.angleDir = 1;
+                state.lenDir = 1;
+                state.lamDir = 1;
+                state.nDir = 1;
+                rotateState.rotX = -0.4;
+                rotateState.rotY = 0.6;
+                document.getElementById('autoAngleCheck').checked = false;
+                document.getElementById('autoLengthCheck').checked = false;
+                document.getElementById('autoLambdaCheck').checked = false;
+                document.getElementById('autoNCheck').checked = false;
+                document.getElementById('speedSlider').value = 1;
+                lambdaAutoTip.textContent = "";
+                btnMono.classList.add('active');
+                btnWhite.classList.remove('active');
+                lambdaSlider.disabled = false;
+                lambdaNum.disabled = false;
+
+                const t = (state.alphaRad - ALPHA_MIN_RAD) / (ALPHA_MAX_RAD - ALPHA_MIN_RAD);
+                angleSlider.value = Math.round(Math.sqrt(t) * 100);
+                const deg = state.alphaRad * 180 / Math.PI;
+                angleNum.value = deg.toFixed(4);
+                angleVal.textContent = deg.toFixed(4) + '°';
+                lengthSlider.value = state.lengthMM;
+                lengthNum.value = state.lengthMM.toFixed(1);
+                lengthVal.textContent = state.lengthMM.toFixed(1) + ' mm';
+                lambdaSlider.value = state.lambdaNM;
+                lambdaNum.value = Math.round(state.lambdaNM);
+                lambdaVal.textContent = Math.round(state.lambdaNM) + ' nm';
+                nSlider.value = state.n;
+                nNum.value = state.n.toFixed(2);
+                nVal.textContent = state.n.toFixed(2);
+                defectCheck.checked = false;
+                defectPosSlider.value = state.defectPos;
+                defectHeightSlider.value = state.defectHeight;
+                refreshAll();
+            };
+
+            window.openModal = function(type) {
+                const title = document.getElementById('modalTitle');
+                const content = document.getElementById('modalContent');
+                if (type === 'principle') {
+                    title.textContent = '📖 劈尖干涉实验原理';
+                    content.innerHTML = `
+                        <div class="modal-section-title">🔬 等厚干涉</div>
+                        <p style="margin:8px 0;line-height:1.7;">
+                            劈尖干涉是<strong>等厚干涉</strong>的典型应用。单色平行光垂直入射到劈尖形介质薄膜上，
+                            从薄膜上下两表面反射的两束光发生干涉。由于劈尖厚度沿水平方向线性变化，
+                            因此干涉条纹为平行于棱边的<strong>等间距</strong>明暗相间条纹。
+                        </p>
+                        <div class="modal-section-title">📐 光程差公式</div>
+                        <p style="margin:8px 0;line-height:1.7;">
+                            在厚度为 d 的位置，两束反射光的光程差为：
+                        </p>
+                        <div style="background:var(--bg-input);padding:12px;border-radius:8px;text-align:center;font-size:20px;color:var(--tech-cyan-light);margin:8px 0;">
+                            δ = 2nd + λ/2
+                        </div>
+                        <p style="margin:8px 0;line-height:1.7;">
+                            其中 <strong>n</strong> 为介质折射率，<strong>λ/2</strong> 为半波损失项。
+                        </p>
+                        <div class="modal-section-title">⚡ 干涉条件</div>
+                        <ul style="margin:8px 0 0 20px;line-height:1.8;color:var(--text-sub);">
+                            <li><span class="modal-highlight">暗纹</span>：2nd = mλ &nbsp; (m = 0,1,2,...) ，棱边处 d=0 为暗纹</li>
+                            <li><span class="modal-highlight">明纹</span>：2nd = (m+½)λ &nbsp; (m = 0,1,2,...)</li>
+                        </ul>
+                        <div class="modal-section-title">📏 条纹间距</div>
+                        <p style="margin:8px 0;line-height:1.7;">
+                            相邻暗纹（或明纹）的间距为：
+                        </p>
+                        <div style="background:var(--bg-input);padding:12px;border-radius:8px;text-align:center;font-size:18px;color:var(--tech-yellow);margin:8px 0;">
+                            Δx = λ / (2n·tanα)
+                        </div>
+                    `;
+                } else if (type === 'rule') {
+                    title.textContent = '📏 劈尖干涉实验规律';
+                    content.innerHTML = `
+                        <div class="modal-section-title">📊 核心规律</div>
+                        <table class="modal-table">
+                            <tr><th>物理量</th><th>变化趋势</th><th>对条纹的影响</th></tr>
+                            <tr><td>劈尖夹角 α</td><td>↑ 增大</td><td>条纹间距 ↓ 变小，条纹数 ↑ 增多</td></tr>
+                            <tr><td>入射波长 λ</td><td>↑ 增大</td><td>条纹间距 ↑ 变大，条纹数 ↓ 减少</td></tr>
+                            <tr><td>介质折射率 n</td><td>↑ 增大</td><td>条纹间距 ↓ 变小，条纹数 ↑ 增多</td></tr>
+                            <tr><td>劈尖长度 L</td><td>↑ 增大</td><td>条纹数 ↑ 增多（间距不变）</td></tr>
+                        </table>
+                        <div class="modal-section-title">🔍 表面平整度检测</div>
+                        <p style="margin:8px 0;line-height:1.7;">
+                            若劈尖表面存在<strong>凸起</strong>或<strong>凹陷</strong>，干涉条纹会相应弯曲：
+                        </p>
+                        <ul style="margin:8px 0 0 20px;line-height:1.8;color:var(--text-sub);">
+                            <li><span class="modal-convex">凸起</span>：条纹向 <strong>厚端</strong>（远离棱边）弯曲</li>
+                            <li><span class="modal-concave">凹陷</span>：条纹向 <strong>薄端</strong>（棱边方向）弯曲</li>
+                        </ul>
+                        <div style="background:var(--bg-input);padding:12px;border-radius:8px;margin-top:12px;text-align:center;font-size:14px;color:var(--text-faint);">
+                            💡 通过测量条纹弯曲量 a 与条纹间距 b 的比值，可估算缺陷高度：<br>
+                            <span style="color:var(--tech-yellow);font-weight:600;">Δh ≈ (a/b) · (λ/2)</span>
+                        </div>
+                    `;
+                }
+                modalMask.style.display = 'flex';
+            };
+
+            window.closeModal = function() {
+                modalMask.style.display = 'none';
+            };
+            modalMask.addEventListener('click', (e) => {
+                if (e.target === modalMask) closeModal();
+            });
+
+            // ============ 3D旋转 ============
+            modelWrap.addEventListener('mousedown', (e) => {
+                rotateState.isDragging = true;
+                rotateState.lastX = e.clientX;
+                rotateState.lastY = e.clientY;
+            });
+            document.addEventListener('mousemove', (e) => {
+                if (!rotateState.isDragging) return;
+                const dx = e.clientX - rotateState.lastX,
+                    dy = e.clientY - rotateState.lastY;
+                rotateState.rotY += dx * 0.01;
+                rotateState.rotX += dy * 0.01;
+                rotateState.rotX = Math.max(-Math.PI / 2, Math.min(Math.PI / 2, rotateState.rotX));
+                rotateState.lastX = e.clientX;
+                rotateState.lastY = e.clientY;
+                draw3DModel();
+            });
+            document.addEventListener('mouseup', () => { rotateState.isDragging = false; });
+
+            // ============ 全局刷新 ============
+            function refreshAll() {
+                drawWaveDiagram();
+                draw3DModel();
+                drawSection();
+                drawFringe();
+                drawDefect();
+                updateData();
+            }
+
+            function init() {
+                const t0 = (state.alphaRad - ALPHA_MIN_RAD) / (ALPHA_MAX_RAD - ALPHA_MIN_RAD);
+                angleSlider.value = Math.round(Math.sqrt(t0) * 100);
+                const deg0 = state.alphaRad * 180 / Math.PI;
+                angleNum.value = deg0.toFixed(4);
+                angleVal.textContent = deg0.toFixed(4) + '°';
+
+                lengthSlider.value = state.lengthMM;
+                lengthNum.value = state.lengthMM.toFixed(1);
+                lengthVal.textContent = state.lengthMM.toFixed(1) + ' mm';
+
+                lambdaSlider.value = state.lambdaNM;
+                lambdaNum.value = Math.round(state.lambdaNM);
+                lambdaVal.textContent = Math.round(state.lambdaNM) + ' nm';
+
+                nSlider.value = state.n;
+                nNum.value = state.n.toFixed(2);
+                nVal.textContent = state.n.toFixed(2);
+
+                defectCheck.checked = state.defectEnabled;
+                defectPosSlider.value = state.defectPos;
+                defectHeightSlider.value = state.defectHeight;
+
+                btnMono.classList.add('active');
+                btnWhite.classList.remove('active');
+                lambdaSlider.disabled = false;
+                lambdaNum.disabled = false;
+                lambdaAutoTip.textContent = "";
+
+                bindControl();
+                refreshAll();
+            }
+
+            window.refreshAll = refreshAll;
+
+            if (document.readyState === 'complete') {
+                init();
+            } else {
+                window.addEventListener('load', init);
+            }
+        })();
+    </script>
+</body>
+</html>
